@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coffer In The Hallway</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        :root { --apple-blue: #0071e3; --apple-gray: #f5f5f7; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #ffffff; color: #1d1d1f; letter-spacing: -0.01em; -webkit-font-smoothing: antialiased;
+        }
+        .apple-gradient {
+            background: linear-gradient(135deg, #0071e3 0%, #2dbd5a 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(30px) saturate(180%);
+            border: 1px solid rgba(0, 0, 0, 0.05); border-radius: 28px;
+        }
+        .input-style {
+            background: #f5f5f7; border: 1px solid transparent; border-radius: 14px; transition: all 0.2s ease;
+        }
+        .input-style:focus {
+            background: #ffffff; border-color: var(--apple-blue);
+            box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.1); outline: none;
+        }
+        .strength-meter-container { height: 3px; width: 100%; background: #e5e7eb; margin-top: 8px; border-radius: 10px; overflow: hidden; }
+        #strength-bar { height: 100%; width: 0%; transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        .btn-apple {
+            background: var(--apple-blue); color: white; border-radius: 980px; font-weight: 500;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer;
+        }
+        .btn-apple:hover { background: #0077ed; transform: scale(1.015); }
+        
+        .fade-in { animation: fadeIn 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; opacity: 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Privacy Blur Effect */
+        .privacy-blur {
+            filter: blur(14px);
+            transition: filter 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+            cursor: pointer;
+        }
+        .privacy-blur:hover { filter: blur(0px); user-select: text; }
+
+        /* Modal Pop-up Styles */
+        #modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.4); backdrop-filter: blur(12px);
+            opacity: 0; pointer-events: none; transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+            z-index: 50; display: flex; align-items: center; justify-content: center;
+        }
+        #modal-overlay.active { opacity: 1; pointer-events: auto; }
+        #link-modal {
+            transform: scale(0.9) translateY(40px); transition: all 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        #modal-overlay.active #link-modal { transform: scale(1) translateY(0); }
+
+        canvas { border-radius: 16px; background: white; padding: 10px; border: 1px solid #f0f0f2; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+    <div id="modal-overlay" onclick="closeModal()">
+        <div id="link-modal" class="glass-card p-10 w-full max-w-xl mx-4 bg-white/80 shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-8">
+                <h3 id="modal-title" class="text-2xl font-bold tracking-tight">Encrypted Link</h3>
+                <button onclick="closeModal()" class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-all"><i class="fa-solid fa-xmark text-slate-500"></i></button>
+            </div>
+            <div id="full-link-text" class="p-6 bg-slate-50/50 rounded-2xl border border-slate-100 text-xs text-slate-400 break-all leading-relaxed font-mono max-h-64 overflow-y-auto shadow-inner"></div>
+            <p id="modal-note" class="mt-6 text-[10px] text-slate-400 text-center uppercase tracking-widest font-bold">This link contains your hidden vault data.</p>
+        </div>
+    </div>
+
+    <nav class="w-full max-w-7xl px-10 py-8 flex justify-between items-center">
+        <div class="text-2xl font-semibold tracking-tight">Coffer <span class="text-slate-300 font-normal">In The Hallway</span></div>
+        <button onclick="toggleLang()" class="text-sm font-medium px-5 py-2.5 bg-slate-100 rounded-full hover:bg-slate-200 transition-all active:scale-95">
+            <i class="fa-solid fa-globe mr-2"></i><span id="lang-btn">English</span>
+        </button>
+    </nav>
+
+    <main class="w-full max-w-7xl px-10 flex-1 flex flex-col justify-center mb-32">
+        <div class="mb-16 fade-in" style="animation-delay: 0.1s;">
+            <h1 id="main-headline" class="text-7xl md:text-8xl font-bold mb-4 tracking-tighter leading-tight">
+                이제는 <span class="apple-gradient">안전하게</span><br>공유하세요
+            </h1>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch fade-in" style="animation-delay: 0.3s;">
+            <div class="glass-card p-12 flex flex-col space-y-8">
+                <div>
+                    <h2 id="lbl-msg" class="text-2xl font-semibold mb-4 text-slate-800 tracking-tight">비밀 메시지</h2>
+                    <textarea id="msg-input" class="w-full h-48 p-6 input-style text-lg outline-none leading-relaxed" placeholder="공유하고 싶은 비밀 정보를 입력하세요..."></textarea>
+                </div>
+                <div class="pt-2">
+                    <div class="flex flex-col sm:flex-row gap-4 mb-2">
+                        <input type="password" id="pass-input" oninput="checkStrength(this.value)" class="flex-1 p-5 input-style outline-none" placeholder="비밀번호 설정">
+                        <button onclick="handleAction()" id="btn-action" class="btn-apple px-12 py-5 text-lg shadow-xl shadow-blue-500/20">생성하기</button>
+                    </div>
+                    <div class="strength-meter-container"><div id="strength-bar"></div></div>
+                </div>
+            </div>
+
+            <div id="decrypt-section" class="glass-card p-12 flex flex-col justify-center items-center text-center border-2 border-dashed border-slate-100 bg-slate-50/20">
+                <div id="decrypt-view-initial">
+                    <div class="w-24 h-24 bg-white rounded-[32px] shadow-sm flex items-center justify-center mb-8 mx-auto">
+                        <i class="fa-solid fa-lock text-4xl text-slate-100"></i>
+                    </div>
+                    <h2 id="txt-locked" class="text-2xl font-medium text-slate-300 italic tracking-tight">Ready to Decrypt</h2>
+                </div>
+                <div id="decrypt-input-area" class="hidden w-full max-w-md">
+                    <h2 id="lbl-decrypt-title" class="text-3xl font-bold mb-10 tracking-tight">잠긴 메시지</h2>
+                    <input type="password" id="pass-decrypt" class="w-full p-6 input-style mb-6 text-center text-2xl outline-none" placeholder="Passcode">
+                    <button onclick="handleDecrypt()" id="btn-unlock" class="w-full btn-apple py-6 text-xl shadow-2xl">복호화</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="result-area" class="hidden mt-10 fade-in">
+            <div class="glass-card p-10 bg-blue-50/10 border-blue-100 grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
+                <div class="md:col-span-2">
+                    <div class="flex justify-between items-center mb-6">
+                        <div class="flex items-center gap-3">
+                            <span id="lbl-result" class="text-sm font-bold tracking-widest uppercase text-blue-600">Result</span>
+                            <span id="privacy-badge" class="hidden bg-blue-600 text-white text-[9px] px-2 py-1 rounded-full font-bold tracking-tighter uppercase">Privacy Blur Enabled</span>
+                        </div>
+                        <div class="flex gap-3">
+                            <button id="btn-show-link" onclick="openModal()" class="hidden px-5 py-2.5 bg-white border border-slate-100 text-slate-500 rounded-full text-xs font-bold hover:bg-slate-50 transition-all active:scale-95">
+                                <i class="fa-solid fa-link mr-1"></i> <span id="btn-view-link">링크 보기</span>
+                            </button>
+                            <button onclick="copyResult()" class="px-6 py-2.5 bg-blue-600 text-white rounded-full text-sm font-bold hover:bg-blue-700 transition-all active:scale-95 shadow-lg shadow-blue-500/20">
+                                <i class="fa-solid fa-copy mr-1"></i> <span id="btn-copy">복사</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="result-container" class="p-10 bg-white/80 rounded-3xl border border-blue-50 shadow-inner min-h-[140px] flex items-center justify-center">
+                        <div id="result-text" class="text-slate-700 break-all leading-relaxed font-medium text-center"></div>
+                    </div>
+                </div>
+                <div class="flex flex-col items-center justify-center space-y-4">
+                    <canvas id="qr-canvas" class="hidden"></canvas>
+                    <span id="qr-label" class="text-[10px] text-slate-400 font-bold hidden uppercase tracking-[0.25em]">Scan to Open</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="py-12 text-slate-300 text-[10px] font-bold tracking-widest uppercase text-center">
+        <p>© 2024 Coffer In The Hallway • <span id="footer-text">Purely Local Encryption.</span></p>
+    </footer>
+
+    <script>
+        const i18n = {
+            ko: {
+                headline: '이제는 <span class="apple-gradient">안전하게</span><br>공유하세요',
+                lblMsg: "비밀 메시지", btnAction: "생성하기", btnUnlock: "복호화",
+                lblDecryptTitle: "잠긴 메시지", txtLocked: "복호화 준비됨", lblResult: "결과물",
+                btnCopy: "복사", btnViewLink: "링크 보기", footer: "데이터는 브라우저 내에서만 처리됩니다.",
+                placeholderMsg: "공유하고 싶은 비밀 정보를 입력하세요...", placeholderPass: "비밀번호 설정",
+                modalTitle: "암호화된 링크", modalNote: "이 링크는 당신의 비밀 금고 데이터를 포함하고 있습니다.",
+                genSuccess: '링크가 생성되었습니다. <span class="apple-gradient font-bold">[복사]</span> 버튼을 눌러 전달하세요.'
+            },
+            en: {
+                headline: 'Share <span class="apple-gradient">Securely</span>,<br>Anywhere',
+                lblMsg: "Secret Message", btnAction: "Generate", btnUnlock: "Decrypt",
+                lblDecryptTitle: "Locked Message", txtLocked: "Ready to Decrypt", lblResult: "Result",
+                btnCopy: "Copy", btnViewLink: "View Link", footer: "All data is processed only within the browser.",
+                placeholderMsg: "Enter secret information to share...", placeholderPass: "Set password",
+                modalTitle: "Encrypted Link", modalNote: "This link contains your hidden vault data.",
+                genSuccess: 'Link generated. Click the <span class="apple-gradient font-bold">[Copy]</span> button to share.'
+            }
+        };
+
+        let currentLang = 'ko';
+        let generatedLink = "";
+        let isDecryptedMode = false;
+
+        function toggleLang() {
+            currentLang = currentLang === 'ko' ? 'en' : 'ko';
+            const t = i18n[currentLang];
+            document.getElementById('main-headline').innerHTML = t.headline;
+            document.getElementById('lang-btn').innerText = currentLang === 'ko' ? 'English' : '한국어';
+            document.getElementById('lbl-msg').innerText = t.lblMsg;
+            document.getElementById('btn-action').innerText = t.btnAction;
+            document.getElementById('btn-unlock').innerText = t.btnUnlock;
+            document.getElementById('lbl-decrypt-title').innerText = t.lblDecryptTitle;
+            document.getElementById('txt-locked').innerText = t.txtLocked;
+            document.getElementById('lbl-result').innerText = t.lblResult;
+            document.getElementById('btn-copy').innerText = t.btnCopy;
+            document.getElementById('btn-view-link').innerText = t.btnViewLink;
+            document.getElementById('footer-text').innerText = t.footer;
+            document.getElementById('msg-input').placeholder = t.placeholderMsg;
+            document.getElementById('pass-input').placeholder = t.placeholderPass;
+            document.getElementById('modal-title').innerText = t.modalTitle;
+            document.getElementById('modal-note').innerText = t.modalNote;
+
+            // 결과 안내 문구 실시간 업데이트 (복호화 모드가 아닐 때만)
+            if(generatedLink && !isDecryptedMode) {
+                document.getElementById('result-text').innerHTML = t.genSuccess;
+            }
+        }
+
+        function openModal() {
+            document.getElementById('full-link-text').innerText = generatedLink;
+            document.getElementById('modal-overlay').classList.add('active');
+        }
+        function closeModal() { document.getElementById('modal-overlay').classList.remove('active'); }
+
+        function checkStrength(pass) {
+            const bar = document.getElementById('strength-bar');
+            let score = 0;
+            if (!pass) { bar.style.width = '0%'; return; }
+            if (pass.length > 4) score += 25;
+            if (/[A-Z]/.test(pass)) score += 25;
+            if (/[0-9]/.test(pass)) score += 25;
+            if (/[^A-Za-z0-9]/.test(pass)) score += 25;
+            bar.style.width = score + '%';
+            bar.style.background = score <= 25 ? '#ff453a' : score <= 50 ? '#ff9f0a' : score <= 75 ? '#ffd60a' : '#30d158';
+        }
+
+        const encodeStego = (text) => {
+            const binary = text.split('').map(char => char.charCodeAt(0).toString(2).padStart(8, '0')).join('');
+            return binary.split('').map(b => b === '0' ? '\u200B' : '\u200C').join('');
+        };
+        const decodeStego = (stegoText) => {
+            const binary = stegoText.split('').map(char => char === '\u200B' ? '0' : '1').join('');
+            const chars = [];
+            for (let i = 0; i < binary.length; i += 8) {
+                const chunk = binary.substr(i, 8);
+                if(chunk) chars.push(String.fromCharCode(parseInt(chunk, 2)));
+            }
+            return chars.join('');
+        };
+
+        const ALGO = 'AES-GCM';
+        async function getKey(password) {
+            const enc = new TextEncoder();
+            const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+            return await crypto.subtle.deriveKey(
+                { name: 'PBKDF2', salt: enc.encode('vault-v9-salt'), iterations: 100000, hash: 'SHA-256' },
+                keyMaterial, { name: ALGO, length: 256 }, false, ['encrypt', 'decrypt']
+            );
+        }
+
+        async function handleAction() {
+            const msg = document.getElementById('msg-input').value;
+            const pass = document.getElementById('pass-input').value;
+            if(!msg || !pass) return;
+
+            try {
+                const enc = new TextEncoder();
+                const key = await getKey(pass);
+                const iv = crypto.getRandomValues(new Uint8Array(12));
+                const encrypted = await crypto.subtle.encrypt({ name: ALGO, iv }, key, enc.encode(msg));
+                const combined = new Uint8Array(iv.length + encrypted.byteLength);
+                combined.set(iv); combined.set(new Uint8Array(encrypted), iv.length);
+                
+                const b64 = btoa(String.fromCharCode(...combined));
+                const stegoData = encodeStego(b64);
+                const coverText = currentLang === 'ko' ? "파일 보관 중." : "File Stored.";
+                generatedLink = window.location.origin + window.location.pathname + '#' + encodeURIComponent(coverText + stegoData);
+
+                isDecryptedMode = false;
+                document.getElementById('result-area').classList.remove('hidden');
+                document.getElementById('btn-show-link').classList.remove('hidden');
+                document.getElementById('result-text').innerHTML = i18n[currentLang].genSuccess;
+                document.getElementById('result-text').classList.remove('privacy-blur', 'text-2xl', 'text-blue-600');
+                document.getElementById('privacy-badge').classList.add('hidden');
+
+                new QRious({ element: document.getElementById('qr-canvas'), value: generatedLink, size: 160 });
+                document.getElementById('qr-canvas').classList.remove('hidden');
+                document.getElementById('qr-label').classList.remove('hidden');
+                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            } catch (err) { console.error(err); }
+        }
+
+        async function handleDecrypt() {
+            try {
+                const hash = decodeURIComponent(window.location.hash.substring(1));
+                const pass = document.getElementById('pass-decrypt').value;
+                const stegoPart = hash.replace(/[^\u200B\u200C]/g, '');
+                const b64 = decodeStego(stegoPart);
+                const combined = new Uint8Array(atob(b64).split('').map(c => c.charCodeAt(0)));
+                const iv = combined.slice(0, 12);
+                const data = combined.slice(12);
+                const key = await getKey(pass);
+                const decrypted = await crypto.subtle.decrypt({ name: ALGO, iv }, key, data);
+                const result = new TextDecoder().decode(decrypted);
+
+                isDecryptedMode = true;
+                const textEl = document.getElementById('result-text');
+                document.getElementById('result-area').classList.remove('hidden');
+                document.getElementById('btn-show-link').classList.add('hidden');
+                document.getElementById('qr-canvas').classList.add('hidden');
+                document.getElementById('qr-label').classList.add('hidden');
+                
+                textEl.innerText = result;
+                textEl.className = "text-3xl font-bold tracking-tight text-blue-600 privacy-blur";
+                document.getElementById('privacy-badge').classList.remove('hidden');
+                document.getElementById('lbl-result').innerText = (currentLang === 'ko' ? "🔓 금고 열림" : "🔓 Vault Unlocked");
+            } catch(e) { alert(currentLang === 'ko' ? "비밀번호가 틀렸습니다." : "Invalid passcode."); }
+        }
+
+        function copyResult() {
+            const textToCopy = (!isDecryptedMode) ? generatedLink : document.getElementById('result-text').innerText;
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                const btn = document.getElementById('btn-copy');
+                btn.innerText = "COPIED";
+                setTimeout(() => btn.innerText = i18n[currentLang].btnCopy, 2000);
+            });
+        }
+
+        window.onload = () => { if(window.location.hash) { document.getElementById('decrypt-view-initial').classList.add('hidden'); document.getElementById('decrypt-input-area').classList.remove('hidden'); } };
+    </script>
+</body>
+</html>
